@@ -167,11 +167,15 @@ pub(super) fn fputs() -> unsafe extern "C" fn(*const libc::c_char, *mut libc::FI
 #[cfg(unix)]
 pub(super) fn stderr_stream() -> *mut libc::FILE {
     static ADDRESS: SymbolCache = SymbolCache::new();
-    let address = ADDRESS.resolve(c"stderr", core::ptr::null_mut());
+    #[cfg(target_vendor = "apple")]
+    let name = c"__stderrp";
+    #[cfg(not(target_vendor = "apple"))]
+    let name = c"stderr";
+    let address = ADDRESS.resolve(name, core::ptr::null_mut());
     if address.is_null() {
         return core::ptr::null_mut();
     }
-    // SAFETY: `stderr` is an exported C-runtime `FILE *` object.
+    // SAFETY: The platform's stderr symbol is an exported C-runtime `FILE *` object.
     unsafe { address.cast::<*mut libc::FILE>().read() }
 }
 

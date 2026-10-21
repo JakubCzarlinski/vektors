@@ -3,7 +3,7 @@ set -euo pipefail
 
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)/common.sh"
 output_dir="${VK_LOADER_TEST_PARITY_DIR:-$loader_test_root/parity/suites}"
-upstream_loader="${VK_LOADER_PARITY_UPSTREAM_LIBRARY:-$upstream_build_dir/loader/libvulkan.so}"
+upstream_loader="${VK_LOADER_PARITY_UPSTREAM_LIBRARY:-$(upstream_loader_library)}"
 
 "$loader_scripts/parity/check-dispatch-abi.sh" "$upstream_dir"
 

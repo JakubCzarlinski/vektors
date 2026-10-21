@@ -1272,10 +1272,14 @@ pub(crate) unsafe fn create_scanned_icd_instance(
                 supports,
             )
         }?;
-        if !icd_extension_names.is_empty() {
-            icd_create_info.enabledExtensionCount = icd_extension_names.len() as u32;
-            icd_create_info.ppEnabledExtensionNames = icd_extension_names.as_ptr();
-        }
+        // Even an empty filtered list must replace the application's list:
+        // loader-only extensions must never reach a driver that lacks them.
+        icd_create_info.enabledExtensionCount = icd_extension_names.len() as u32;
+        icd_create_info.ppEnabledExtensionNames = if icd_extension_names.is_empty() {
+            ptr::null()
+        } else {
+            icd_extension_names.as_ptr()
+        };
         if icd_create_info
             .flags
             .intersects(vk::VkInstanceCreateFlagBits::ENUMERATE_PORTABILITY_BIT_KHR)

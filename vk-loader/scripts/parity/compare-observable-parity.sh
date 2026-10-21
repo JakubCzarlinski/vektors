@@ -6,7 +6,7 @@ suite="${VK_LOADER_PARITY_SUITE:-test_regression}"
 executable="${VK_LOADER_PARITY_EXECUTABLE:-$suite}"
 filter="${1:-DirectDriverLoading.Individual}"
 output_dir="${VK_LOADER_PARITY_DIFF_DIR:-$loader_test_root/parity/observable}"
-upstream_loader="${VK_LOADER_PARITY_UPSTREAM_LIBRARY:-$upstream_build_dir/loader/libvulkan.so}"
+upstream_loader="${VK_LOADER_PARITY_UPSTREAM_LIBRARY:-$(upstream_loader_library)}"
 
 require_tools perl
 

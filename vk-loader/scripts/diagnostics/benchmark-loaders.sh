@@ -22,9 +22,23 @@ case "$variant" in
     ;;
 esac
 output_dir="${VK_LOADER_BENCH_OUTPUT_DIR:-$default_output_dir}"
-rust_loader="${VK_LOADER_BENCH_RUST_LIBRARY:-$rust_target_dir/release/libvulkan.so}"
+platform="$(uname -s)"
+library_name=libvulkan.so.1
+library_environment=LD_LIBRARY_PATH
+library_search_path="${VK_LOADER_BENCH_LIBRARY_PATH:-${LD_LIBRARY_PATH:-}}"
+linker_arguments=(-fuse-ld=mold)
+affinity_arguments=(taskset -c "${VK_LOADER_BENCH_CPU:-2}")
+if [[ "$platform" == Darwin ]]; then
+  library_name=libvulkan.1.dylib
+  library_environment=DYLD_LIBRARY_PATH
+  # A protected /bin/bash can discard inherited DYLD_* variables at startup.
+  library_search_path="${VK_LOADER_BENCH_LIBRARY_PATH:-${DYLD_LIBRARY_PATH:-}}"
+  linker_arguments=()
+  affinity_arguments=()
+fi
+rust_loader="${VK_LOADER_BENCH_RUST_LIBRARY:-$(rust_loader_library release "$rust_target_dir")}"
 performance_build_dir="${VK_LOADER_BENCH_UPSTREAM_BUILD_DIR:-$loader_test_root/benchmarks/$variant/upstream}"
-upstream_loader="${VK_LOADER_BENCH_UPSTREAM_LIBRARY:-$performance_build_dir/loader/libvulkan.so.1}"
+upstream_loader="${VK_LOADER_BENCH_UPSTREAM_LIBRARY:-$performance_build_dir/loader/$library_name}"
 repetitions="${VK_LOADER_BENCH_REPETITIONS:-9}"
 bench_cpu="${VK_LOADER_BENCH_CPU:-2}"
 collect_perf="${VK_LOADER_BENCH_PERF:-1}"
@@ -35,7 +49,10 @@ if [[ "${VK_LOADER_BENCH_DEVICE_GROUPS:-0}" == 1 || "$mode_filter" == physical-d
 fi
 IFS=, read -r -a log_levels <<<"${VK_LOADER_BENCH_LOG_LEVELS:-disabled}"
 
-require_tools clang cmake column mold ninja python3 sha256sum taskset
+require_tools clang cmake column ninja python3 sha256sum
+if [[ "$platform" != Darwin ]]; then
+  require_tools mold taskset
+fi
 [[ "$repetitions" =~ ^[1-9][0-9]*$ ]] || {
   echo "VK_LOADER_BENCH_REPETITIONS must be a positive integer" >&2
   exit 2
@@ -45,15 +62,16 @@ require_tools clang cmake column mold ninja python3 sha256sum taskset
   exit 2
 }
 
+upstream_linker_flags="${linker_arguments[*]-}"
 if [[ "${VK_LOADER_BENCH_NO_BUILD:-0}" != 1 ]]; then
   if [[ "$variant" == fat-lto ]]; then
     CARGO_TARGET_DIR="$rust_target_dir" CARGO_PROFILE_RELEASE_LTO=fat \
       cargo build --quiet --manifest-path "$repo_root/Cargo.toml" -p vk-loader --release
   else
-    CARGO_TARGET_DIR="$rust_target_dir" cargo build --quiet --manifest-path "$repo_root/Cargo.toml" -p vk-loader --release
+    CARGO_TARGET_DIR="$rust_target_dir" CARGO_PROFILE_RELEASE_LTO=false \
+      cargo build --quiet --manifest-path "$repo_root/Cargo.toml" -p vk-loader --release
   fi
   upstream_c_flags='-O3 -DNDEBUG'
-  upstream_linker_flags='-fuse-ld=mold'
   if [[ "$upstream_lto" == full ]]; then
     upstream_c_flags+=' -flto=full'
     upstream_linker_flags+=' -flto=full'
@@ -75,7 +93,9 @@ fi
 require_files "$rust_loader" "$upstream_loader"
 mkdir -p "$output_dir"
 harness="$output_dir/loader-benchmark"
-clang -fuse-ld=mold -O3 -DNDEBUG -std=c11 -Wall -Wextra -Werror \
+clang ${linker_arguments[@]+"${linker_arguments[@]}"} -O3 -DNDEBUG -std=c11 -Wall -Wextra -Werror \
+  -I"$upstream_dir/external/Debug/64/Vulkan-Headers/include" \
+  -L"$(dirname "$upstream_loader")" -Wl,-rpath,"$(dirname "$upstream_loader")" \
   "$repo_root/vk-loader/tests/loader_benchmark.c" -ldl -lvulkan -o "$harness"
 
 samples="$output_dir/microbenchmarks.csv"
@@ -133,17 +153,36 @@ IFS=, read -r -a layers <<<"${VK_LOADER_BENCH_LAYERS:-none,VK_LAYER_KHRONOS_vali
 rust_library_dir="$(test_scratch_dir benchmarks)"
 upstream_library_dir="$(test_scratch_dir benchmarks)"
 cleanup() {
-  unlink "$rust_library_dir/libvulkan.so.1" 2>/dev/null || true
-  unlink "$upstream_library_dir/libvulkan.so.1" 2>/dev/null || true
+  unlink "$rust_library_dir/$library_name" 2>/dev/null || true
+  unlink "$upstream_library_dir/$library_name" 2>/dev/null || true
   rmdir "$rust_library_dir" "$upstream_library_dir" 2>/dev/null || true
 }
 trap cleanup EXIT
-ln -s "$rust_loader" "$rust_library_dir/libvulkan.so.1"
-ln -s "$upstream_loader" "$upstream_library_dir/libvulkan.so.1"
+ln -s "$rust_loader" "$rust_library_dir/$library_name"
+ln -s "$upstream_loader" "$upstream_library_dir/$library_name"
+
+if [[ "$platform" == Darwin ]]; then
+  for loader_name in rust upstream; do
+    if [[ "$loader_name" == rust ]]; then
+      library_dir="$rust_library_dir"
+      expected_loader="$rust_loader"
+    else
+      library_dir="$upstream_library_dir"
+      expected_loader="$upstream_loader"
+    fi
+    env DYLD_PRINT_LIBRARIES=1 "$library_environment=$library_dir${library_search_path:+:$library_search_path}" \
+      "$harness" enumerate-extensions-warm 1 >"$output_dir/$loader_name-library-check.log" 2>&1
+    if ! grep -F "$(dirname "$expected_loader")/" "$output_dir/$loader_name-library-check.log" >/dev/null; then
+      echo "benchmark did not load the requested $loader_name loader" >&2
+      exit 1
+    fi
+  done
+fi
 
 run_sample() {
   local loader_name="$1" layer="$2" log_level="$3" mode="$4" iterations="$5"
   local command="$6" repetition="$7" pair_order="$8" library_dir result
+  local stderr_file="$output_dir/$loader_name-$layer-$mode-$repetition.stderr"
   if [[ "$loader_name" == rust ]]; then
     library_dir="$rust_library_dir"
   else
@@ -154,14 +193,19 @@ run_sample() {
   [[ "$log_level" == disabled ]] || environment=(env "VK_LOADER_DEBUG=$log_level")
   [[ -z "$command" ]] || command_argument+=("$command")
   if [[ "$layer" == none ]]; then
-    result="$("${environment[@]}" LD_LIBRARY_PATH="$library_dir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
-      taskset -c "$bench_cpu" "$harness" "$mode" "$iterations" "${command_argument[@]}" \
-      2>/dev/null)"
+    result="$("${environment[@]}" "$library_environment=$library_dir${library_search_path:+:$library_search_path}" \
+      ${affinity_arguments[@]+"${affinity_arguments[@]}"} "$harness" "$mode" "$iterations" ${command_argument[@]+"${command_argument[@]}"} \
+      2>"$stderr_file")"
   else
-    result="$("${environment[@]}" LD_LIBRARY_PATH="$library_dir${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
-      VK_LOADER_BENCH_LAYER="$layer" taskset -c "$bench_cpu" \
-      "$harness" "$mode" "$iterations" "${command_argument[@]}" 2>/dev/null)"
+    result="$("${environment[@]}" "$library_environment=$library_dir${library_search_path:+:$library_search_path}" \
+      VK_LOADER_BENCH_LAYER="$layer" ${affinity_arguments[@]+"${affinity_arguments[@]}"} \
+      "$harness" "$mode" "$iterations" ${command_argument[@]+"${command_argument[@]}"} 2>"$stderr_file")"
   fi
+  if grep -q 'Validation Error' "$stderr_file"; then
+    echo "benchmark validation failed (log: $stderr_file)" >&2
+    return 1
+  fi
+  [[ -s "$stderr_file" ]] || rm -f "$stderr_file"
   printf '%s,%s,%s,%d,%d,%s\n' "$loader_name" "$layer" "$log_level" "$repetition" "$pair_order" "$result" \
     >>"$samples"
 }
@@ -189,6 +233,7 @@ done
 
 "$loader_scripts/diagnostics/summarize-benchmarks.py" "$samples" "$summary"
 
+if [[ "$platform" != Darwin ]]; then
 allocation_counter="$output_dir/liballocation-counter.so"
 allocation_results="$output_dir/allocations.csv"
 clang -shared -fPIC -O2 -std=c11 -Wall -Wextra -Werror \
@@ -237,10 +282,18 @@ for layer in "${layers[@]}"; do
   done
 done
 
+else
+  echo "Allocation interposition is Linux-only; collecting macOS timing samples without allocation counters" >&2
+fi
+
 {
-  echo "date=$(date --iso-8601=seconds)"
-  echo "kernel=$(uname -srvmo)"
-  echo "cpu=$bench_cpu"
+  echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  echo "kernel=$(uname -a)"
+  if [[ "$platform" == Darwin ]]; then
+    echo "cpu=unpinned (macOS does not provide taskset affinity)"
+  else
+    echo "cpu=$bench_cpu"
+  fi
   echo "repetitions=$repetitions"
   echo "log_levels=${log_levels[*]}"
   echo "variant=$variant"
@@ -251,7 +304,7 @@ done
   echo "rust_sha256=$(sha256sum "$rust_loader" | awk '{print $1}')"
   echo "upstream_sha256=$(sha256sum "$upstream_loader" | awk '{print $1}')"
   echo "rust_profile=$rust_profile"
-  echo "upstream_profile=-O3,-DNDEBUG,lto=$upstream_lto,-fvisibility=hidden,-fuse-ld=mold"
+  echo "upstream_profile=-O3,-DNDEBUG,lto=$upstream_lto,-fvisibility=hidden,linker=$upstream_linker_flags"
   [[ ! -r "/sys/devices/system/cpu/cpu$bench_cpu/cpufreq/scaling_governor" ]] || \
     echo "governor=$(<"/sys/devices/system/cpu/cpu$bench_cpu/cpufreq/scaling_governor")"
   [[ ! -r "/sys/devices/system/cpu/cpu$bench_cpu/cpufreq/scaling_cur_freq" ]] || \
@@ -259,7 +312,7 @@ done
   lscpu 2>/dev/null || true
 } >"$metadata"
 
-if [[ "$collect_perf" == 1 ]] && command -v perf >/dev/null && \
+if [[ "$platform" != Darwin && "$collect_perf" == 1 ]] && command -v perf >/dev/null && \
   perf stat -x, -e cycles,instructions true >/dev/null 2>&1; then
   perf_summary="$output_dir/perf-summary.csv"
   printf 'loader,layer,mode,iteration_count,group,sample,pair_order,event,value,time_enabled_ns,runtime_percent\n' >"$perf_results"
@@ -355,7 +408,7 @@ fi
 column -t -s, "$summary"
 echo "raw samples: $samples"
 echo "summary: $summary"
-echo "allocations: $allocation_results"
+[[ "$platform" == Darwin ]] || echo "allocations: $allocation_results"
 echo "environment: $metadata"
 [[ ! -f "$perf_results" ]] || echo "hardware counters: $perf_results"
 [[ ! -f "${perf_summary:-}" ]] || echo "hardware counter summary: $perf_summary"

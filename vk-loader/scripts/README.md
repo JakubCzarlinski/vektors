@@ -41,3 +41,14 @@ These opt-in modes use 10,000 timing iterations and 100,000 counter iterations
 to amortize instance/driver startup; allocation samples use 10 iterations.
 Existing repetition overrides remain available. Use `VK_LOADER_BENCH_NO_BUILD=1`
 with explicit library paths to benchmark existing production builds.
+
+On macOS, paired suites and export checks use `.dylib` libraries. The real-app
+smoke script checks Vulkan queries and portability instance creation; it skips
+presentation demos. Timing benchmarks support MoltenVK, including portability
+enumeration and portability-subset device creation. Allocation interposition,
+Linux hardware counters, and CPU pinning are unavailable on macOS.
+Use `VK_LOADER_BENCH_REPETITIONS=3` for a short timing run and
+`VK_LOADER_BENCH_LIBRARY_PATH` for extra runtime library directories, such as
+the validation layer's `lib` directory. This avoids macOS stripping an inherited
+`DYLD_LIBRARY_PATH` when the system Bash starts. Driver manifests and layer
+manifests can be selected with `VK_DRIVER_FILES` and `VK_LAYER_PATH`.

@@ -1,4 +1,8 @@
+#if defined(__APPLE__)
+#define _DARWIN_C_SOURCE
+#else
 #define _POSIX_C_SOURCE 200809L
+#endif
 
 #include <vulkan/vulkan.h>
 
@@ -85,6 +89,12 @@ static VkInstanceCreateInfo instance_create_info(void) {
         create_info.enabledLayerCount = 1;
         create_info.ppEnabledLayerNames = &layer;
     }
+#if defined(__APPLE__)
+    static const char *portability = VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME;
+    create_info.flags |= VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
+    create_info.enabledExtensionCount = 1;
+    create_info.ppEnabledExtensionNames = &portability;
+#endif
     return create_info;
 }
 
@@ -152,6 +162,10 @@ static VkDevice create_device(VkPhysicalDevice physical_device) {
         .sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
         .queueCreateInfoCount = 1,
         .pQueueCreateInfos = &queue,
+#if defined(__APPLE__)
+        .enabledExtensionCount = 1,
+        .ppEnabledExtensionNames = (const char *const[]){"VK_KHR_portability_subset"},
+#endif
     };
     VkDevice device = VK_NULL_HANDLE;
     require_success(vkCreateDevice(physical_device, &create_info, NULL, &device), "vkCreateDevice");

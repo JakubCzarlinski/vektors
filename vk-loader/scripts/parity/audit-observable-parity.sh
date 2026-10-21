@@ -7,7 +7,7 @@ output_root="${VK_LOADER_PARITY_AUDIT_DIR:-$loader_test_root/parity/observable-a
 profile_root="${VK_LOADER_PARITY_PROFILE_DIR:-}"
 summary="$output_root/summary.tsv"
 rust_loader="$(resolve_rust_loader "${VK_LOADER_PARITY_RUST_LIBRARY:-}" release)"
-upstream_loader_source="${VK_LOADER_PARITY_UPSTREAM_LIBRARY:-$upstream_build_dir/loader/libvulkan.so}"
+upstream_loader_source="${VK_LOADER_PARITY_UPSTREAM_LIBRARY:-$(upstream_loader_library)}"
 shard_count="${VK_LOADER_PARITY_SHARD_COUNT:-1}"
 shard_index="${VK_LOADER_PARITY_SHARD_INDEX:-0}"
 
@@ -138,7 +138,7 @@ for index in "${!filters[@]}"; do
     pids=()
   fi
 done
-for pid in "${pids[@]}"; do
+for pid in ${pids[@]+"${pids[@]}"}; do
   wait "$pid"
 done
 

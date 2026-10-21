@@ -12,6 +12,7 @@ loader_test_build_dir="$loader_test_root/build/rust"
 windows_upstream_build_dir="${VK_LOADER_WINDOWS_UPSTREAM_BUILD_DIR:-$loader_test_root/platform/windows/upstream}"
 upstream_dir="$repo_root/.upstream/vulkan-loader"
 upstream_revision="9e9518d2cf00054a220ae1a40f4406804b420ef5"
+upstream_header_version=363
 upstream_build_dir="${VK_LOADER_UPSTREAM_BUILD_DIR:-$loader_test_root/parity/upstream}"
 
 test_scratch_dir() {
@@ -58,9 +59,16 @@ resolve_coverage_source() {
   fi
 }
 
+upstream_loader_library() {
+  case "$(uname -s)" in
+    Darwin) printf '%s/loader/libvulkan.dylib\n' "$upstream_build_dir" ;;
+    *) printf '%s/loader/libvulkan.so\n' "$upstream_build_dir" ;;
+  esac
+}
+
 ensure_upstream_tests() {
   local suite="${1:-test_regression}"
-  local loader="${2:-$upstream_build_dir/loader/libvulkan.so}"
+  local loader="${2:-$(upstream_loader_library)}"
   if [[ ! -x "$upstream_build_dir/tests/$suite" || ! -f "$loader" ]]; then
     "$loader_scripts/parity/setup-upstream-tests.sh"
   fi
@@ -151,7 +159,7 @@ build_rust_loader() {
   [[ "$profile" == release ]] && profile_args+=(--release)
   CARGO_TARGET_DIR="$target_dir" \
     cargo build --quiet --manifest-path "$repo_root/Cargo.toml" -p vk-loader \
-      "${profile_args[@]}"
+      ${profile_args[@]+"${profile_args[@]}"}
 }
 
 rust_loader_library() {

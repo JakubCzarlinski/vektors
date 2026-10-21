@@ -5,7 +5,7 @@ source "$(cd "$(dirname "${BASH_SOURCE[0]}")/../lib" && pwd)/common.sh"
 expected_revision="$upstream_revision"
 neutral_fuzz_patch="$loader_scripts/parity/upstream-loader-neutral-fuzz.patch"
 
-require_tools cmake git mold ninja
+require_tools cmake git ninja
 
 coverage_args=()
 if [[ "${VK_LOADER_UPSTREAM_CODE_COVERAGE:-0}" == 1 ]]; then
@@ -17,7 +17,11 @@ if [[ "${VK_LOADER_UPSTREAM_CODE_COVERAGE:-0}" == 1 ]]; then
   )
 fi
 
-shared_linker_flags="-fuse-ld=mold"
+shared_linker_flags=""
+if [[ "$(uname -s)" != Darwin ]]; then
+  require_tools mold
+  shared_linker_flags="-fuse-ld=mold"
+fi
 
 if [[ ! -d "$upstream_dir/.git" ]]; then
   git clone https://github.com/KhronosGroup/Vulkan-Loader.git "$upstream_dir"
@@ -38,12 +42,12 @@ cmake \
   -S "$upstream_dir" \
   -B "$upstream_build_dir" \
   -G Ninja \
-  -D CMAKE_EXE_LINKER_FLAGS=-fuse-ld=mold \
-  -D CMAKE_MODULE_LINKER_FLAGS=-fuse-ld=mold \
+  -D CMAKE_EXE_LINKER_FLAGS="$shared_linker_flags" \
+  -D CMAKE_MODULE_LINKER_FLAGS="$shared_linker_flags" \
   -D CMAKE_SHARED_LINKER_FLAGS="$shared_linker_flags" \
   -D CMAKE_BUILD_TYPE=Debug \
   -D UPDATE_DEPS=ON \
   -D BUILD_TESTS=ON \
   -D BUILD_WERROR=OFF \
-  "${coverage_args[@]}"
+  ${coverage_args[@]+"${coverage_args[@]}"}
 cmake --build "$upstream_build_dir" --parallel

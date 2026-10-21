@@ -10,10 +10,9 @@ rust_table="$repo_root/vk-loader/src/generated/dispatch_tables.rs"
 
 require_files "$upstream_table" "$upstream_extensions" "$upstream_header" "$rust_table"
 
-registry_version="$(sed -n 's@.*#define <name>VK_HEADER_VERSION</name> \([0-9][0-9]*\)</type>@\1@p' "$repo_root/registry/vk.xml" | head -n 1)"
 upstream_version="$(sed -n 's/^#define VK_HEADER_VERSION  *\([0-9][0-9]*\)$/\1/p' "$upstream_header" | head -n 1)"
-if [[ "$registry_version" != "$upstream_version" ]]; then
-  echo "Vulkan-Headers version mismatch: registry=$registry_version upstream=$upstream_version" >&2
+if [[ "$upstream_header_version" != "$upstream_version" ]]; then
+  echo "Vulkan-Headers version mismatch: expected=$upstream_header_version upstream=$upstream_version" >&2
   exit 1
 fi
 
@@ -96,4 +95,4 @@ awk '
 
 diff -u "$audit_dir/c-terminator" "$audit_dir/rust-terminator"
 
-echo "dispatch ABI and ICD terminator fields match Vulkan-Loader (Vulkan-Headers $registry_version)"
+echo "dispatch ABI and ICD terminator fields match Vulkan-Loader (Vulkan-Headers $upstream_version)"

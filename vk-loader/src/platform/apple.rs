@@ -35,11 +35,15 @@ pub(super) fn resource_directory() -> Option<std::path::PathBuf> {
         let mut bytes = Vec::<u8>::new();
         for attempt in 0..4 {
             let capacity = 1024_usize << attempt;
+            bytes.clear();
             // Length stays zero until success, so this reserves the full
             // next extent while retaining storage from earlier attempts.
             bytes
                 .try_reserve_exact(capacity)
                 .map_err(|_| vk::VkResult::ERROR_OUT_OF_HOST_MEMORY)?;
+            // Upstream clears the scratch buffer before querying the bundle.
+            // This also bounds the scan when an interposed query omits a NUL.
+            bytes.resize(capacity, 0);
             // SAFETY: `bytes` provides `capacity` writable bytes. Core
             // Foundation writes a NUL-terminated file-system representation
             // on success and does not retain the buffer.
@@ -54,15 +58,10 @@ pub(super) fn resource_directory() -> Option<std::path::PathBuf> {
             if success == 0 {
                 continue;
             }
-            // SAFETY: A successful Core Foundation call initialized a C
-            // string within the supplied capacity.
-            let length = unsafe {
-                core::ffi::CStr::from_ptr(bytes.as_ptr().cast())
-                    .to_bytes()
-                    .len()
+            let Some(length) = bytes.iter().position(|byte| *byte == 0) else {
+                continue;
             };
-            // SAFETY: The C string initialized exactly `length` non-NUL bytes.
-            unsafe { bytes.set_len(length) };
+            bytes.truncate(length);
             return Ok(Some(std::path::PathBuf::from(
                 std::ffi::OsString::from_vec(bytes),
             )));
