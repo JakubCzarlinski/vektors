@@ -700,11 +700,11 @@ pub struct VkTimelineSemaphoreSubmitInfo<'a> {
   pub pNext: *const c_void,
   /// Optional: true
   pub waitSemaphoreValueCount: u32,
-  /// Optional: true,  Length: waitSemaphoreValueCount
+  /// Length: waitSemaphoreValueCount
   pub pWaitSemaphoreValues: *const u64,
   /// Optional: true
   pub signalSemaphoreValueCount: u32,
-  /// Optional: true,  Length: signalSemaphoreValueCount
+  /// Length: signalSemaphoreValueCount
   pub pSignalSemaphoreValues: *const u64,
   #[doc(hidden)]
   pub _marker: core::marker::PhantomData<&'a ()>,

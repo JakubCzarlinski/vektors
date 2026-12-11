@@ -720,7 +720,7 @@ pub struct VkBindDescriptorSetsInfo<'a> {
   pub pDescriptorSets: *const VkDescriptorSet,
   /// Optional: true
   pub dynamicOffsetCount: u32,
-  /// Optional: pointer, values optional,  Length: dynamicOffsetCount
+  /// Length: dynamicOffsetCount
   pub pDynamicOffsets: *const u32,
   #[doc(hidden)]
   pub _marker: core::marker::PhantomData<&'a ()>,

@@ -8,7 +8,7 @@ demos.
 I plan to move versioning to be pinned to Vulkan. This will happen when I am
 happy with the API in this repo.
 <!-- generated registry metadata -->
-As of 2026-09-21, bindings are generated from the Vulkan 1.4.363 registry.
+As of 2026-09-29, bindings are generated from the Vulkan 1.4.364 registry.
 
 ## Installation
 
@@ -18,7 +18,7 @@ number of features exposed.
 ```bash
 cargo add vk \
   --git https://github.com/JakubCzarlinski/vektors \
-  --tag v0.1.20
+  --tag v0.1.21
 ```
 
 See [https://blog.rust-lang.org/2023/10/26/broken-badges-and-23k-keywords.html](https://blog.rust-lang.org/2023/10/26/broken-badges-and-23k-keywords.html)
@@ -148,7 +148,7 @@ cargo fmt
 
 Set `version` at the top of `generate.sh` before regenerating for a release.
 
-`vk-codegen` emits all generated sources into `vk/`.
+`vk-codegen` emits bindings into `vk/` and loader dispatch code and feature lists into `vk-loader/`.
 
 ## Demos
 

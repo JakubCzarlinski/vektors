@@ -31881,11 +31881,11 @@ pub struct VkShaderCreateInfoEXT<'a> {
   pub pName: *const c_char,
   /// Optional: true
   pub setLayoutCount: u32,
-  /// Optional: true,  Length: setLayoutCount,  No Auto-Validity
+  /// Length: setLayoutCount,  No Auto-Validity
   pub pSetLayouts: *const VkDescriptorSetLayout,
   /// Optional: true
   pub pushConstantRangeCount: u32,
-  /// Optional: true,  Length: pushConstantRangeCount
+  /// Length: pushConstantRangeCount
   pub pPushConstantRanges: *const VkPushConstantRange,
   /// Optional: true
   pub pSpecializationInfo: *const VkSpecializationInfo<'a>,

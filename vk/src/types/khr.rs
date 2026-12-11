@@ -735,6 +735,8 @@ use crate::types::VkDisplayModeStereoPropertiesNV;
 use crate::types::VkDisplayNativeHdrSurfaceCapabilitiesAMD;
 #[cfg(feature = "VK_NV_display_stereo")]
 use crate::types::VkDisplaySurfaceStereoCreateInfoNV;
+#[cfg(feature = "VK_AMDX_shader_enqueue")]
+use crate::types::VkExecutionGraphPipelineCreateInfoAMDX;
 #[cfg(feature = "VK_BASE_VERSION_1_0")]
 use crate::types::VkExtensionProperties;
 #[cfg(feature = "VK_BASE_VERSION_1_0")]
@@ -818,6 +820,8 @@ use crate::types::VkImageViewCreateInfo;
 use crate::types::VkLatencySurfaceCapabilitiesNV;
 #[cfg(feature = "VK_BASE_VERSION_1_0")]
 use crate::types::VkMemoryAllocateInfo;
+#[cfg(feature = "VK_BASE_VERSION_1_3")]
+use crate::types::VkMemoryBarrier2;
 #[cfg(feature = "VK_BASE_VERSION_1_0")]
 use crate::types::VkMemoryMapFlags;
 #[cfg(feature = "VK_BASE_VERSION_1_0")]
@@ -9357,18 +9361,6 @@ impl<'a> VkMemoryRangeBarriersInfoKHR<'a> {
     self.pMemoryRangeBarriers = val.as_ptr();
     self
   }
-  #[cfg(feature = "VK_KHR_maintenance8")]
-  /// # Safety
-  /// The caller must ensure `val` remains valid and outlives any use of this struct
-  /// instance. The pointer is stored as-is without any lifetime tracking.
-  #[inline]
-  pub const fn with_pNext_VkMemoryBarrierAccessFlags3KHR<'child>(
-    mut self,
-    val: &'a VkMemoryBarrierAccessFlags3KHR<'child>,
-  ) -> Self {
-    self.pNext = (val as *const VkMemoryBarrierAccessFlags3KHR<'child>).cast::<c_void>();
-    self
-  }
   #[cfg(feature = "VK_BASE_VERSION_1_3")]
   /// # Safety
   /// The caller must ensure `val` remains valid and outlives any use of this struct
@@ -9479,6 +9471,18 @@ impl<'a> VkMemoryRangeBarrierKHR<'a> {
   #[inline]
   pub const fn with_addressFlags(mut self, val: VkAddressCommandFlagsKHR) -> Self {
     self.addressFlags = val;
+    self
+  }
+  #[cfg(feature = "VK_KHR_maintenance8")]
+  /// # Safety
+  /// The caller must ensure `val` remains valid and outlives any use of this struct
+  /// instance. The pointer is stored as-is without any lifetime tracking.
+  #[inline]
+  pub const fn with_pNext_VkMemoryBarrierAccessFlags3KHR<'child>(
+    mut self,
+    val: &'a VkMemoryBarrierAccessFlags3KHR<'child>,
+  ) -> Self {
+    self.pNext = (val as *const VkMemoryBarrierAccessFlags3KHR<'child>).cast::<c_void>();
     self
   }
   #[cfg(feature = "VK_KHR_device_address_commands")]
@@ -23325,7 +23329,7 @@ pub struct VkBindDescriptorSetsInfoKHR<'a> {
   pub pDescriptorSets: *const VkDescriptorSet,
   /// Optional: true
   pub dynamicOffsetCount: u32,
-  /// Optional: pointer, values optional,  Length: dynamicOffsetCount
+  /// Length: dynamicOffsetCount
   pub pDynamicOffsets: *const u32,
   #[doc(hidden)]
   pub _marker: core::marker::PhantomData<&'a ()>,
@@ -24492,7 +24496,7 @@ impl<'a> VkPhysicalDeviceMaintenance8FeaturesKHR<'a> {
 }
 /// [VkMemoryBarrierAccessFlags3KHR](https://docs.vulkan.org/refpages/latest/refpages/source/VkMemoryBarrierAccessFlags3KHR.html)
 ///
-/// **Extends:** VkSubpassDependency2, VkBufferMemoryBarrier2, VkImageMemoryBarrier2, VkMemoryRangeBarriersInfoKHR.
+/// **Extends:** VkSubpassDependency2, VkBufferMemoryBarrier2, VkImageMemoryBarrier2, VkMemoryBarrier2, VkMemoryRangeBarrierKHR.
 #[cfg(feature = "VK_KHR_maintenance8")]
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -24527,11 +24531,16 @@ unsafe impl<'child, 'root> VkPNextExtends<VkImageMemoryBarrier2<'root>>
   for VkMemoryBarrierAccessFlags3KHR<'child>
 {
 }
+#[cfg(all(feature = "VK_KHR_maintenance8", feature = "VK_BASE_VERSION_1_3"))]
+unsafe impl<'child, 'root> VkPNextExtends<VkMemoryBarrier2<'root>>
+  for VkMemoryBarrierAccessFlags3KHR<'child>
+{
+}
 #[cfg(all(
   feature = "VK_KHR_maintenance8",
   feature = "VK_KHR_device_address_commands"
 ))]
-unsafe impl<'child, 'root> VkPNextExtends<VkMemoryRangeBarriersInfoKHR<'root>>
+unsafe impl<'child, 'root> VkPNextExtends<VkMemoryRangeBarrierKHR<'root>>
   for VkMemoryBarrierAccessFlags3KHR<'child>
 {
 }
@@ -24611,14 +24620,29 @@ impl<'a> VkMemoryBarrierAccessFlags3KHR<'a> {
     self.pNext = (val as *const T).cast::<c_void>();
     self
   }
+  #[cfg(feature = "VK_BASE_VERSION_1_3")]
+  /// # Safety
+  /// The caller must ensure `val` remains valid and outlives any use of this struct
+  /// instance. The pointer is stored as-is without any lifetime tracking.
+  #[inline]
+  pub const fn with_pNext_chain_VkMemoryBarrier2<
+    'root,
+    T: VkPNextExtends<VkMemoryBarrier2<'root>>,
+  >(
+    mut self,
+    val: &'a T,
+  ) -> Self {
+    self.pNext = (val as *const T).cast::<c_void>();
+    self
+  }
   #[cfg(feature = "VK_KHR_device_address_commands")]
   /// # Safety
   /// The caller must ensure `val` remains valid and outlives any use of this struct
   /// instance. The pointer is stored as-is without any lifetime tracking.
   #[inline]
-  pub const fn with_pNext_chain_VkMemoryRangeBarriersInfoKHR<
+  pub const fn with_pNext_chain_VkMemoryRangeBarrierKHR<
     'root,
-    T: VkPNextExtends<VkMemoryRangeBarriersInfoKHR<'root>>,
+    T: VkPNextExtends<VkMemoryRangeBarrierKHR<'root>>,
   >(
     mut self,
     val: &'a T,
@@ -27168,7 +27192,7 @@ impl<'a> VkPipelineBinaryDataInfoKHR<'a> {
 pub struct VkPipelineCreateInfoKHR<'a> {
   /// Values: VK_STRUCTURE_TYPE_PIPELINE_CREATE_INFO_KHR
   pub sType: VkStructureType,
-  /// Optional: true,  No Auto-Validity
+  /// No Auto-Validity
   pub pNext: *mut c_void,
   #[doc(hidden)]
   pub _marker: core::marker::PhantomData<&'a ()>,
@@ -27194,6 +27218,54 @@ impl<'a> VkPipelineCreateInfoKHR<'a> {
   #[inline]
   pub const fn with_pNext(mut self, val: *mut c_void) -> Self {
     self.pNext = val;
+    self
+  }
+  #[cfg(feature = "VK_COMPUTE_VERSION_1_0")]
+  /// # Safety
+  /// The caller must ensure `val` remains valid and outlives any use of this struct
+  /// instance. The pointer is stored as-is without any lifetime tracking.
+  #[inline]
+  pub const fn with_pNext_VkComputePipelineCreateInfo<'child>(
+    mut self,
+    val: &'a mut VkComputePipelineCreateInfo<'child>,
+  ) -> Self {
+    self.pNext = (val as *mut VkComputePipelineCreateInfo<'child>).cast::<c_void>();
+    self
+  }
+  #[cfg(feature = "VK_AMDX_shader_enqueue")]
+  /// # Safety
+  /// The caller must ensure `val` remains valid and outlives any use of this struct
+  /// instance. The pointer is stored as-is without any lifetime tracking.
+  #[inline]
+  pub const fn with_pNext_VkExecutionGraphPipelineCreateInfoAMDX<'child>(
+    mut self,
+    val: &'a mut VkExecutionGraphPipelineCreateInfoAMDX<'child>,
+  ) -> Self {
+    self.pNext = (val as *mut VkExecutionGraphPipelineCreateInfoAMDX<'child>).cast::<c_void>();
+    self
+  }
+  #[cfg(feature = "VK_GRAPHICS_VERSION_1_0")]
+  /// # Safety
+  /// The caller must ensure `val` remains valid and outlives any use of this struct
+  /// instance. The pointer is stored as-is without any lifetime tracking.
+  #[inline]
+  pub const fn with_pNext_VkGraphicsPipelineCreateInfo<'child>(
+    mut self,
+    val: &'a mut VkGraphicsPipelineCreateInfo<'child>,
+  ) -> Self {
+    self.pNext = (val as *mut VkGraphicsPipelineCreateInfo<'child>).cast::<c_void>();
+    self
+  }
+  #[cfg(feature = "VK_KHR_ray_tracing_pipeline")]
+  /// # Safety
+  /// The caller must ensure `val` remains valid and outlives any use of this struct
+  /// instance. The pointer is stored as-is without any lifetime tracking.
+  #[inline]
+  pub const fn with_pNext_VkRayTracingPipelineCreateInfoKHR<'child>(
+    mut self,
+    val: &'a mut VkRayTracingPipelineCreateInfoKHR<'child>,
+  ) -> Self {
+    self.pNext = (val as *mut VkRayTracingPipelineCreateInfoKHR<'child>).cast::<c_void>();
     self
   }
   #[cfg(feature = "VK_KHR_pipeline_binary")]
@@ -29445,6 +29517,8 @@ impl<'a> VkRayTracingShaderGroupCreateInfoKHR<'a> {
   }
 }
 /// [VkRayTracingPipelineCreateInfoKHR](https://docs.vulkan.org/refpages/latest/refpages/source/VkRayTracingPipelineCreateInfoKHR.html)
+///
+/// **Extends:** VkPipelineCreateInfoKHR.
 #[cfg(feature = "VK_KHR_ray_tracing_pipeline")]
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -29490,6 +29564,14 @@ pub struct VkRayTracingPipelineCreateInfoKHR<'a> {
 unsafe impl<'a> Send for VkRayTracingPipelineCreateInfoKHR<'a> {}
 #[cfg(feature = "VK_KHR_ray_tracing_pipeline")]
 unsafe impl<'a> Sync for VkRayTracingPipelineCreateInfoKHR<'a> {}
+#[cfg(all(
+  feature = "VK_KHR_ray_tracing_pipeline",
+  feature = "VK_KHR_pipeline_binary"
+))]
+unsafe impl<'child, 'root> VkPNextExtends<VkPipelineCreateInfoKHR<'root>>
+  for VkRayTracingPipelineCreateInfoKHR<'child>
+{
+}
 #[cfg(feature = "VK_KHR_ray_tracing_pipeline")]
 impl<'a> VkRayTracingPipelineCreateInfoKHR<'a> {
   pub const DEFAULT: Self = Self {
@@ -29701,14 +29783,14 @@ impl<'a> VkRayTracingPipelineCreateInfoKHR<'a> {
     self.pNext = (val as *const VkValidationFeaturesEXT<'child>).cast::<c_void>();
     self
   }
-  #[cfg(feature = "VK_KHR_ray_tracing_pipeline")]
+  #[cfg(feature = "VK_KHR_pipeline_binary")]
   /// # Safety
   /// The caller must ensure `val` remains valid and outlives any use of this struct
   /// instance. The pointer is stored as-is without any lifetime tracking.
   #[inline]
-  pub const fn with_pNext_chain_VkRayTracingPipelineCreateInfoKHR<
+  pub const fn with_pNext_chain_VkPipelineCreateInfoKHR<
     'root,
-    T: VkPNextExtends<VkRayTracingPipelineCreateInfoKHR<'root>>,
+    T: VkPNextExtends<VkPipelineCreateInfoKHR<'root>>,
   >(
     mut self,
     val: &'a T,
@@ -35507,11 +35589,11 @@ pub struct VkTimelineSemaphoreSubmitInfoKHR<'a> {
   pub pNext: *const c_void,
   /// Optional: true
   pub waitSemaphoreValueCount: u32,
-  /// Optional: true,  Length: waitSemaphoreValueCount
+  /// Length: waitSemaphoreValueCount
   pub pWaitSemaphoreValues: *const u64,
   /// Optional: true
   pub signalSemaphoreValueCount: u32,
-  /// Optional: true,  Length: signalSemaphoreValueCount
+  /// Length: signalSemaphoreValueCount
   pub pSignalSemaphoreValues: *const u64,
   #[doc(hidden)]
   pub _marker: core::marker::PhantomData<&'a ()>,

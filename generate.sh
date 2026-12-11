@@ -1,7 +1,7 @@
-version="0.1.20"
+version="0.1.21"
 
 mkdir -p registry
-registry_version="v1.4.363"
+registry_version="v1.4.364"
 generation_date="$(date +%Y-%m-%d)"
 # https://www.github.com/KhronosGroup/Vulkan-Docs
 curl -o registry/video.xml "https://raw.githubusercontent.com/KhronosGroup/Vulkan-Docs/${registry_version}/xml/video.xml"
@@ -13,6 +13,11 @@ cargo run -p vk-codegen --bin vk-codegen -- \
   --out ./vk \
   --crate-version "$version" \
   --readme ./README.md
+
+cargo run -p vk-codegen --bin vk-loader-codegen -- \
+  ./registry/vk.xml \
+  ./vk-loader/src/generated/mod.rs \
+  ./vk-loader/Cargo.toml
 
 readme_marker='<!-- generated registry metadata -->'
 readme_metadata="As of ${generation_date}, bindings are generated from the Vulkan ${registry_version#v} registry."

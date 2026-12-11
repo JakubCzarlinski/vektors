@@ -166,6 +166,8 @@ use crate::types::VkPipelineBinaryInfoKHR;
 use crate::types::VkPipelineCompilerControlCreateInfoAMD;
 #[cfg(feature = "VK_COMPUTE_VERSION_1_4")]
 use crate::types::VkPipelineCreateFlags2CreateInfo;
+#[cfg(feature = "VK_KHR_pipeline_binary")]
+use crate::types::VkPipelineCreateInfoKHR;
 #[cfg(feature = "VK_COMPUTE_VERSION_1_3")]
 use crate::types::VkPipelineCreationFeedbackCreateInfo;
 #[cfg(feature = "VKSC_VERSION_1_0")]
@@ -1839,6 +1841,8 @@ impl<'a> VkPipelineShaderStageCreateInfo<'a> {
   }
 }
 /// [VkComputePipelineCreateInfo](https://docs.vulkan.org/refpages/latest/refpages/source/VkComputePipelineCreateInfo.html)
+///
+/// **Extends:** VkPipelineCreateInfoKHR.
 #[cfg(feature = "VK_COMPUTE_VERSION_1_0")]
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -1862,6 +1866,11 @@ pub struct VkComputePipelineCreateInfo<'a> {
 unsafe impl<'a> Send for VkComputePipelineCreateInfo<'a> {}
 #[cfg(feature = "VK_COMPUTE_VERSION_1_0")]
 unsafe impl<'a> Sync for VkComputePipelineCreateInfo<'a> {}
+#[cfg(all(feature = "VK_COMPUTE_VERSION_1_0", feature = "VK_KHR_pipeline_binary"))]
+unsafe impl<'child, 'root> VkPNextExtends<VkPipelineCreateInfoKHR<'root>>
+  for VkComputePipelineCreateInfo<'child>
+{
+}
 #[cfg(feature = "VK_COMPUTE_VERSION_1_0")]
 impl<'a> VkComputePipelineCreateInfo<'a> {
   pub const DEFAULT: Self = Self {
@@ -2019,14 +2028,14 @@ impl<'a> VkComputePipelineCreateInfo<'a> {
     self.pNext = (val as *const VkValidationFeaturesEXT<'child>).cast::<c_void>();
     self
   }
-  #[cfg(feature = "VK_COMPUTE_VERSION_1_0")]
+  #[cfg(feature = "VK_KHR_pipeline_binary")]
   /// # Safety
   /// The caller must ensure `val` remains valid and outlives any use of this struct
   /// instance. The pointer is stored as-is without any lifetime tracking.
   #[inline]
-  pub const fn with_pNext_chain_VkComputePipelineCreateInfo<
+  pub const fn with_pNext_chain_VkPipelineCreateInfoKHR<
     'root,
-    T: VkPNextExtends<VkComputePipelineCreateInfo<'root>>,
+    T: VkPNextExtends<VkPipelineCreateInfoKHR<'root>>,
   >(
     mut self,
     val: &'a T,

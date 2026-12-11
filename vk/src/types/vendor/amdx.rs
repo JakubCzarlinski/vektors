@@ -56,6 +56,8 @@ use crate::types::VkPipeline;
 use crate::types::VkPipelineCompilerControlCreateInfoAMD;
 #[cfg(feature = "VK_COMPUTE_VERSION_1_0")]
 use crate::types::VkPipelineCreateFlags;
+#[cfg(feature = "VK_KHR_pipeline_binary")]
+use crate::types::VkPipelineCreateInfoKHR;
 #[cfg(feature = "VK_COMPUTE_VERSION_1_3")]
 use crate::types::VkPipelineCreationFeedbackCreateInfo;
 #[cfg(feature = "VK_COMPUTE_VERSION_1_0")]
@@ -541,6 +543,8 @@ impl<'a> VkPhysicalDeviceShaderEnqueueFeaturesAMDX<'a> {
   }
 }
 /// [VkExecutionGraphPipelineCreateInfoAMDX](https://docs.vulkan.org/refpages/latest/refpages/source/VkExecutionGraphPipelineCreateInfoAMDX.html)
+///
+/// **Extends:** VkPipelineCreateInfoKHR.
 #[cfg(feature = "VK_AMDX_shader_enqueue")]
 #[repr(C)]
 #[derive(Debug, Clone, Copy)]
@@ -577,6 +581,11 @@ pub struct VkExecutionGraphPipelineCreateInfoAMDX<'a> {
 unsafe impl<'a> Send for VkExecutionGraphPipelineCreateInfoAMDX<'a> {}
 #[cfg(feature = "VK_AMDX_shader_enqueue")]
 unsafe impl<'a> Sync for VkExecutionGraphPipelineCreateInfoAMDX<'a> {}
+#[cfg(all(feature = "VK_AMDX_shader_enqueue", feature = "VK_KHR_pipeline_binary"))]
+unsafe impl<'child, 'root> VkPNextExtends<VkPipelineCreateInfoKHR<'root>>
+  for VkExecutionGraphPipelineCreateInfoAMDX<'child>
+{
+}
 #[cfg(feature = "VK_AMDX_shader_enqueue")]
 impl<'a> VkExecutionGraphPipelineCreateInfoAMDX<'a> {
   pub const DEFAULT: Self = Self {
@@ -677,14 +686,14 @@ impl<'a> VkExecutionGraphPipelineCreateInfoAMDX<'a> {
     self.pNext = (val as *const VkPipelineCreationFeedbackCreateInfo<'child>).cast::<c_void>();
     self
   }
-  #[cfg(feature = "VK_AMDX_shader_enqueue")]
+  #[cfg(feature = "VK_KHR_pipeline_binary")]
   /// # Safety
   /// The caller must ensure `val` remains valid and outlives any use of this struct
   /// instance. The pointer is stored as-is without any lifetime tracking.
   #[inline]
-  pub const fn with_pNext_chain_VkExecutionGraphPipelineCreateInfoAMDX<
+  pub const fn with_pNext_chain_VkPipelineCreateInfoKHR<
     'root,
-    T: VkPNextExtends<VkExecutionGraphPipelineCreateInfoAMDX<'root>>,
+    T: VkPNextExtends<VkPipelineCreateInfoKHR<'root>>,
   >(
     mut self,
     val: &'a T,

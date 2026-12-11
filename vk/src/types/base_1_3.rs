@@ -2230,6 +2230,18 @@ impl<'a> VkMemoryBarrier2<'a> {
     self.dstAccessMask = val;
     self
   }
+  #[cfg(feature = "VK_KHR_maintenance8")]
+  /// # Safety
+  /// The caller must ensure `val` remains valid and outlives any use of this struct
+  /// instance. The pointer is stored as-is without any lifetime tracking.
+  #[inline]
+  pub const fn with_pNext_VkMemoryBarrierAccessFlags3KHR<'child>(
+    mut self,
+    val: &'a VkMemoryBarrierAccessFlags3KHR<'child>,
+  ) -> Self {
+    self.pNext = (val as *const VkMemoryBarrierAccessFlags3KHR<'child>).cast::<c_void>();
+    self
+  }
   #[cfg(feature = "VK_GRAPHICS_VERSION_1_2")]
   /// # Safety
   /// The caller must ensure `val` remains valid and outlives any use of this struct
